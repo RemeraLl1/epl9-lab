@@ -18,7 +18,8 @@ remapping, OpenGate or gyro logging. The text labels still say Watercolor I/II.
 
 ## Requirements
 
-- Python 3.10 or newer; Python 3.12.14/Linux was used for the full-size reproduction.
+- Python 3.10 or newer; Python 3.12.14/Linux was used for the original full-size reproduction;
+  Python 3.13.3/macOS (arm64) also reproduced both files exactly (see Verification below).
 - Pillow 13.0.0, the pinned existing `requirements.txt` dependency.
 - An original `OLY_E_133_1101_0000_0000.BIN` acquired lawfully from Olympus/OM
   or your own previously downloaded copy. Do not download a random patched BIN.
@@ -53,7 +54,8 @@ py -3 epl9.py build --stock "C:\Camera\OLY_E_133_1101_0000_0000.BIN"
 ```
 
 The cross-platform Python implementation has no shell/toolchain dependency.
-Windows execution has not been physically exercised in this pass.
+Windows execution has not been physically exercised in this pass. macOS/arm64 was
+exercised successfully on 2026-12-22 (see Verification below).
 
 By default outputs go to `local/volunteer-native-source-v1/`, ignored by Git.
 Existing output directories are never overwritten. For a second build:
@@ -153,3 +155,8 @@ this does not imply their hardware maturity is equal.
   missing unrelated research prerequisites (external OSD decoder and historical
   private-color-v3 fixture), 16 skips. This is **not** a full-suite pass.
 - No physical camera, SD installation, Windows execution or video test performed.
+- macOS 27.0.1/arm64 reproduction (2026-12-22): Python 3.13.3, clean venv, Pillow
+  13.0.0, commit `51f6dd0`; `check-stock` and `build` both exited 0 and the two
+  output files matched the frozen SHA-256 values above (`manifest.json` present).
+  Stock input was `OLY_E_133_1101_0000_0000.BIN` with the pinned hash. No camera
+  access or card write.
