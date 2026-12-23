@@ -73,13 +73,83 @@ the commit to the shared updater (`0x6100440a` via service callers
 `0x6100432d` / `0x6100436e`, already documented in
 [installation recovery](epl9-installation-recovery.md)).
 
-## Limits
+## Live USB session — 2026-12-22 (macOS, OM Workspace 2.5.0.2)
 
-This does not qualify a live USB session: transport setup, SCSI command framing,
-queue delivery, the application task that consumes event `0x06000001`, host-side
-same-version refusal by OM Workspace, and physical flash behaviour are all
-outside these fragments. No recovery path is established beyond what the main
-image can do while running. The SD path remains refused on this body.
+First live qualification of the USB path on this body. Camera: E-PL9 serial
+`BJ0A17196`, USB `1972:0302`, **Storage** mode.
+
+### Host driver prerequisite
+
+OM Workspace bundles `OMDSCSCSIDriver.kext` (bundle id
+`com.om-digitalsolutions.CamBlockCommandsDeviceUP`, 4.2.0, Team ID `G7555NN639`).
+On Apple silicon under Full Security macOS blocks it, and OM Workspace reports
+*"The operations of the applications are limited"*. After setting the boot
+policy to Reduced Security with user kext approval and allowing the developer in
+Privacy & Security, the kext loads (`kmutil showloaded`) and the camera is
+detected over SCSI block commands.
+
+### Online check
+
+OM Workspace's server check returned **Body E-PL9 — current 1.1 — newer `---`**
+("already using the latest firmware"). The server has no newer firmware than
+1.1, and the updater does not offer a same-version reinstall.
+
+### Local-update ingress (discovered by disassembly of the updater binary)
+
+The updater has a local-update mode independent of the server:
+
+- `shouldUseLocalUpdate` reads
+  `/Library/Application Support/OMDigitalSolutions/LocalUpdate/LocalBin.plist`
+  and returns true when its `NAME` equals the connected camera's `modelName`
+  (`E-PL9`).
+- `pageWillOpenCheckVersionWithLocalUpdate` synthesizes the same response
+  dictionary the server path uses. Plist keys: `NAME`, `FILENAME`, `SIZE`,
+  `DATE`, `VERSION`, `INFOURL`, `LICENSE`, `comment`. `FILENAME` is resolved
+  relative to the directory containing the plist; `maker_code`/`hardware_kind`/
+  `model_id` are derived from the camera's `productID`, not the plist.
+- Version comparison (`newFirmwareOnServer`) compares the first two characters
+  of the camera's `deviceFullVersion` against `VERSION`. The candidate keeps
+  build 1101 metadata, so `VERSION` was set to `1200` to make the updater offer
+  it (`1101` routes to the "already latest" page).
+
+### Result
+
+With the frozen `Gold-Portra-v3-native-source-candidate.bin`
+(SHA-256 `10ac83e9…229421`) placed beside `LocalBin.plist`, the updater offered
+**Body E-PL9 — current 1.1 — newer 1.2 — 52.43 MB**. Confirming Update ran the
+SCSI update sequence for ~74 s; the camera then dropped off USB (hardware
+connection lost — reboot), re-enumerated after ~2 min, and the camera LCD showed
+its normal OK completion screen.
+
+After the camera rebooted, the two ART Picture Mode slots that previously showed
+the stock **Watercolor I / II** artwork show the patched **G200 / P400** cassette
+badges (text labels unchanged). That confirms the OSD component was written.
+
+The displayed firmware version remains **1.1**, as expected: the candidate keeps
+build 1101 metadata and the version label is not a byte identity.
+
+### Remaining limits
+
+- Main-component write (the Gold/Portra look itself) is not confirmed by a
+  captured image; only the OSD icon change was observed.
+- A success indication does not prove both components were physically written
+  (see the OSD-3105/main-0 note in
+  [the package report](epl9-native-source-v1-package.md)).
+- No recovery path is established beyond what the main image can do while
+  running; `Stock-1101-main-osd-restore.bin` is a file, not a demonstrated
+  rescue. The SD path remains refused on this body.
+- The `LocalUpdate` directory was removed after the test; the updater only
+  offers a local file while that plist is present.
+
+## Limits of the offline audit
+
+The native fragments above do not themselves qualify a live USB session:
+transport setup, SCSI command framing, queue delivery, the application task
+that consumes event `0x06000001`, host-side same-version refusal by OM
+Workspace, and physical flash behaviour are all outside these fragments. The
+live session section records what was later observed on the physical body. No
+recovery path is established beyond what the main image can do while running.
+The SD path remains refused on this body.
 
 Reproduce (with the exact stock file decoded to
 `local/epl9-1101-analysis/decoded/00_0100_406e0020.decoded.bin` and the pinned
